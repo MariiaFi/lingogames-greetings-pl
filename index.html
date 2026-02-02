@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Польские приветствия</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --primary: #dc143c; /* Польский красный */
+            --primary-dark: #b01030;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --success: #28a745;
+            --error: #dc3545;
+            --radius: 12px;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 520px;
+            padding: calc(20px + var(--safe-top)) 20px calc(20px + var(--safe-bottom)) 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: clamp(20px, 5vw, 30px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: clamp(1.5rem, 6vw, 2rem);
+            margin: 0 0 10px 0;
+            color: var(--primary);
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .progress {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .phrase-card {
+            font-size: clamp(1.8rem, 8vw, 2.5rem);
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 20px;
+            background: #fff5f6;
+            border-radius: var(--radius);
+            border: 2px solid #ffebef;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .btn-option {
+            background: var(--card-bg);
+            border: 2px solid #e9ecef;
+            border-radius: var(--radius);
+            padding: 16px;
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            font-weight: 500;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            min-height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-option:active {
+            transform: scale(0.98);
+            background-color: #f1f3f5;
+        }
+
+        .btn-option.correct {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .btn-option.wrong {
+            background-color: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        .feedback {
+            margin-top: 20px;
+            min-height: 60px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .feedback.correct-text { color: var(--success); }
+        .feedback.wrong-text { color: var(--error); }
+
+        .btn-next, .btn-start {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            padding: 16px 32px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+
+        .btn-next:disabled {
+            background: #e9ecef;
+            color: #adb5bd;
+            cursor: not-allowed;
+        }
+
+        .btn-next:active:not(:disabled) {
+            background: var(--primary-dark);
+        }
+
+        .hidden { display: none !important; }
+
+        .result-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen" class="container">
+        <h1>Польские приветствия</h1>
+        <p class="subtitle">Выбери правильный перевод</p>
+        <button class="btn-start" onclick="game.start()">Начать</button>
+    </div>
+
+    <div id="game-screen" class="container hidden">
+        <div class="progress" id="progress-text">Вопрос 1 из 12</div>
+        <div class="phrase-card" id="pl-phrase">Cześć</div>
+        <div class="options-grid" id="options-container">
+            </div>
+        <div id="feedback" class="feedback"></div>
+        <button id="btn-next" class="btn-next" onclick="game.nextQuestion()" disabled>Дальше</button>
+    </div>
+
+    <div id="result-screen" class="container hidden">
+        <h1>Результат</h1>
+        <div class="result-value" id="final-score">0 из 12</div>
+        <button class="btn-start" onclick="game.start()">Сыграть ещё раз</button>
+    </div>
+</div>
+
+<script>
+    const dictionary = [
+        { pl: "Cześć", ru: "Привет" },
+        { pl: "Dzień dobry", ru: "Добрый день" },
+        { pl: "Dobry wieczór", ru: "Добрый вечер" },
+        { pl: "Do widzenia", ru: "До свидания" },
+        { pl: "Pa", ru: "Пока" },
+        { pl: "Jak się masz?", ru: "Как дела?" },
+        { pl: "Miło mi cię poznać", ru: "Приятно познакомиться" },
+        { pl: "Dziękuję", ru: "Спасибо" },
+        { pl: "Proszę", ru: "Пожалуйста" },
+        { pl: "Przepraszam", ru: "Извините" },
+        { pl: "Witam", ru: "Приветствую" },
+        { pl: "Na razie", ru: "До скорого" }
+    ];
+
+    const game = {
+        currentIndex: 0,
+        score: 0,
+        isAnswered: false,
+        shuffledQuestions: [],
+
+        shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        },
+
+        start() {
+            this.currentIndex = 0;
+            this.score = 0;
+            this.shuffledQuestions = this.shuffle([...dictionary]);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            this.showQuestion();
+        },
+
+        showQuestion() {
+            this.isAnswered = false;
+            const current = this.shuffledQuestions[this.currentIndex];
+            const feedbackEl = document.getElementById('feedback');
+            const nextBtn = document.getElementById('btn-next');
+            
+            feedbackEl.innerHTML = '';
+            feedbackEl.className = 'feedback';
+            nextBtn.disabled = true;
+
+            document.getElementById('progress-text').innerText = `Вопрос ${this.currentIndex + 1} из ${this.shuffledQuestions.length}`;
+            document.getElementById('pl-phrase').innerText = current.pl;
+
+            const options = this.generateOptions(current.ru);
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerText = opt;
+                btn.onclick = () => this.handleAnswer(btn, opt, current.ru);
+                container.appendChild(btn);
+            });
+        },
+
+        generateOptions(correctAnswer) {
+            let options = [correctAnswer];
+            const others = dictionary
+                .map(item => item.ru)
+                .filter(ru => ru !== correctAnswer);
+            
+            const shuffledOthers = this.shuffle(others);
+            options.push(...shuffledOthers.slice(0, 3));
+            return this.shuffle(options);
+        },
+
+        handleAnswer(btn, selected, correct) {
+            if (this.isAnswered) return;
+            this.isAnswered = true;
+
+            const nextBtn = document.getElementById('btn-next');
+            const feedbackEl = document.getElementById('feedback');
+            nextBtn.disabled = false;
+
+            if (selected === correct) {
+                this.score++;
+                btn.classList.add('correct');
+                feedbackEl.innerText = 'Верно!';
+                feedbackEl.classList.add('correct-text');
+            } else {
+                btn.classList.add('wrong');
+                feedbackEl.innerHTML = `Неправильно<br><span style="font-size: 0.9rem; font-weight: normal;">Правильный ответ: ${correct}</span>`;
+                feedbackEl.classList.add('wrong-text');
+                
+                // Подсветить правильный
+                Array.from(document.querySelectorAll('.btn-option')).forEach(b => {
+                    if (b.innerText === correct) b.classList.add('correct');
+                });
+            }
+        },
+
+        nextQuestion() {
+            this.currentIndex++;
+            if (this.currentIndex < this.shuffledQuestions.length) {
+                this.showQuestion();
+            } else {
+                this.showResults();
+            }
+        },
+
+        showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${this.score} из ${this.shuffledQuestions.length}`;
+        }
+    };
+</script>
+
+</body>
+</html>
